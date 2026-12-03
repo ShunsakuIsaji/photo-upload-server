@@ -1,0 +1,12 @@
+.pio/
+.vscode/
+__pycache__/
+*.pyc
+pc-tool/config.ini
+pc-tool/inbox/
+pc-tool/logs/
+pc-tool/build/
+pc-tool/dist/
+*.spec
+config.json
+pc-tool/.venv/

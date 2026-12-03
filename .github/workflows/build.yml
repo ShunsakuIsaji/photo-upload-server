@@ -1,0 +1,72 @@
+# push のたびに、Windows用の取り込みツール（exe）とファームウェアをビルドする。
+# 成果物は Actions の実行結果ページの「Artifacts」からダウンロードできる。
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pc-tool-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: pc-tool
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 依存ライブラリを入れる
+        run: python -m pip install -r requirements.txt pyinstaller
+
+      - name: 構文チェック
+        run: python -m py_compile fetch.py
+
+      - name: exe を作る（--onedir）
+        run: python -m PyInstaller --onedir --noconsole --name photo-fetch fetch.py
+
+      - name: 設定ファイルの見本を同梱する
+        shell: pwsh
+        run: Copy-Item config.example.ini dist/photo-fetch/config.example.ini
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: photo-fetch-windows
+          path: pc-tool/dist/photo-fetch/
+          retention-days: 30
+
+  firmware:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: firmware
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ hashFiles('firmware/platformio.ini') }}
+
+      - name: PlatformIO を入れる
+        run: python -m pip install platformio
+
+      - name: ビルド
+        run: pio run
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-cores3
+          path: firmware/.pio/build/cores3/firmware.bin
+          retention-days: 30

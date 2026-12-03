@@ -1,0 +1,8 @@
+{
+  "ssid": "社内WiFiのSSID",
+  "password": "社内WiFiのパスワード",
+  "port": 80,
+  "passphrase": "PCと共有するパスフレーズ（12文字以上）",
+  "ntp": "ntp.nict.jp",
+  "tz": "JST-9"
+}

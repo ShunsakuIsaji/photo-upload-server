@@ -296,20 +296,61 @@ class SingleInstance:
 # ---------------------------------------------------------------- 本体
 
 
+def read_text_any(path: Path) -> str:
+    """メモ帳などで保存された設定ファイルを読む。
+
+    UTF-8（BOM付きも）を先に試し、読めなければ Shift-JIS（cp932）として読む。
+    日本語のフォルダ名を書いた config.ini を、古いメモ帳が ANSI で保存した場合に備える。
+    """
+    raw = path.read_bytes()
+    try:
+        return raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return raw.decode("cp932")
+
+
 def load_config() -> configparser.ConfigParser:
     cfg = configparser.ConfigParser()
     path = BASE_DIR / "config.ini"
-    if not cfg.read(path, encoding="utf-8"):
+    if not path.is_file():
         raise SystemExit(f"設定ファイルがありません: {path}（config.example.ini をコピーして作成してください）")
+    try:
+        cfg.read_string(read_text_any(path), source=str(path))
+    except UnicodeDecodeError:
+        raise SystemExit(f"設定ファイルの文字コードを読めません: {path}（UTF-8で保存し直してください）")
     return cfg
 
 
+# 全角の「￥」や U+00A5 の「¥」はパスの区切りにならないので、バックスラッシュに直す
+_YEN_TO_BACKSLASH = str.maketrans({"￥": "\\", "¥": "\\"})
+
+
 def resolve_dir(value: str, default: str) -> Path:
-    p = Path(value or default)
+    p = Path((value or default).strip().translate(_YEN_TO_BACKSLASH))
     if not p.is_absolute():
         p = BASE_DIR / p
     p.mkdir(parents=True, exist_ok=True)
     return p
+
+
+LEDGER_NAME = "imported.jsonl"
+
+
+def ledger_path(dest: Path, log_dir: Path) -> Path:
+    """台帳はログと同じフォルダに置く（保存先はOCRツールが読むので、画像以外を置かない）。
+
+    以前の版は保存先に .imported.jsonl を置いていた。新しい場所に台帳がなければ移す。
+    """
+    path = log_dir / LEDGER_NAME
+    old = dest / ".imported.jsonl"
+    if old.is_file() and not path.exists():
+        try:
+            old.replace(path)
+            log.info("台帳を移しました: %s -> %s", old, path)
+        except OSError as e:
+            log.warning("台帳を移せませんでした（古い場所のまま読みます）: %s", e)
+            return old
+    return path
 
 
 def setup_logging(log_dir: Path) -> None:
@@ -373,7 +414,7 @@ def main() -> int:
         if not port:
             log.info("端末が見つかりません（未接続）")
             return 0
-        ledger = Ledger(dest / ".imported.jsonl")
+        ledger = Ledger(ledger_path(dest, log_dir))
         for attempt in (1, 2):
             try:
                 imported, skipped = import_all(port, passphrase, dest, ledger)

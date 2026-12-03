@@ -99,6 +99,8 @@ cp config.example.ini config.ini
 
 取り込んだ画像は `pc-tool/inbox/`、ログは `pc-tool/logs/fetch.log` に出る。端末がつながっていなければ何もせずに終わる。
 
+保存先（`inbox/`）には画像だけを置く。取り込み済みの台帳 `imported.jsonl` はログと同じ `logs/` に置く（二重保存を防ぐための記録。消しても、まれに同じ写真がもう1枚保存されるだけ）。以前の版で保存先に作った `.imported.jsonl` は、次に取り込んだときに `logs/` へ移す。
+
 ### Windows用のexeを入手する
 
 GitHub に push するたびに、GitHub Actions が Windows 上で exe を作る（`.github/workflows/build.yml`）。
@@ -106,6 +108,8 @@ GitHub に push するたびに、GitHub Actions が Windows 上で exe を作�
 1. リポジトリの「Actions」→ 最新の「build」を開く
 2. 下の「Artifacts」から `photo-fetch-windows` をダウンロードして展開する
 3. 中の `config.example.ini` を `config.ini` にコピーし、`passphrase` を書く
+
+`config.ini` はメモ帳でそのまま編集してよい。UTF-8（BOM付きも）とShift-JISのどちらで保存しても読め、日本語のフォルダ名も使える。パスは `C:¥OCR¥inbox` のように `¥` を1つで書く（全角の `￥` で書いても直して読む）。
 
 同じ実行で、ファームウェアの `firmware.bin`（`firmware-cores3`）もビルドされる。成果物は30日で消える。
 
